@@ -169,36 +169,3 @@ def upload_pdf(request: PDFRequest):
         "chunks": chunks
     }
 
-@router.post("/ask")
-def ask_pdf(request: QuestionRequest):
-    # 1. Vectorize incoming user question
-    query_vector = embed(request.question)
-    
-    # 2. Get the closest entry point from our active index
-    result = db.search(query_vector, algorithm="hnsw")
-    
-    if not result:
-        return {"message": "No matching documents found."}
-        
-    # 3. Pull all text fragments out of database tracking memory as a test bypass window
-    context_chunks = []
-    
-    # Access your db's master master list directly to let Gemini see your whole resume!
-    all_stored_items = getattr(db, "vectors", [result])
-    
-    for item in all_stored_items[:5]:  # Package up to top 5 chunks
-        if item and hasattr(item, "metadata") and item.metadata and "text" in item.metadata:
-            context_chunks.append(item.metadata["text"])
-            
-    # Combine retrieved sections into a single context structure
-    full_context = "\n\n".join(context_chunks)
-    
-    # 🔎 DEBUG PRINT: Keep track of exactly what Gemini reads
-    print("\n⚠️ [DEBUG] Full context window loaded:\n", full_context, "\n-------------------")
-    
-    # 4. Let Gemini generate the response using the full document window
-    answer = ask_llm(request.question, full_context)
-    
-    return {
-        "answer": answer
-    }
