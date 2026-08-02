@@ -13,6 +13,7 @@ from backend.schemas.question_schema import QuestionRequest
 from backend.services.embedding_services import embed
 from backend.services.llm_service import ask_llm
 
+
 router = APIRouter()
 
 # Create a single global database instance that stays alive with the server
@@ -167,5 +168,27 @@ def upload_pdf(request: PDFRequest):
     return {
         "message": "PDF Indexed Successfully",
         "chunks": chunks
+    }
+
+@router.post("/ask")
+def ask_pdf(request: QuestionRequest):
+    query_vector = embed(request.question)
+    result = db.search(query_vector, algorithm="hnsw")
+    
+    if not result:
+        return {"message": "No matching documents found."}
+        
+    context_chunks = []
+    all_stored_items = getattr(db, "vectors", [result])
+    
+    for item in all_stored_items[:5]:
+        if item and hasattr(item, "metadata") and item.metadata and "text" in item.metadata:
+            context_chunks.append(item.metadata["text"])
+            
+    full_context = "\n\n".join(context_chunks)
+    answer = ask_llm(request.question, full_context)
+    
+    return {
+        "answer": answer
     }
 
