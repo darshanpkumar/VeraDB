@@ -2,16 +2,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.routes.vector_routes import router as vector_router
 
-app = FastAPI(title="VeraDB")
+app = FastAPI(title="VeraDB API", version="2.0")
 
-# Configure CORS rules
+# 🔓 Enable CORS so React (localhost:5173) can communicate with FastAPI (127.0.0.1:8000)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500"],  # Allows your frontend server port
+    allow_origins=["*"],  # Allows requests from Vite/React frontend
     allow_credentials=True,
-    allow_methods=["*"],  # Allows GET, POST, DELETE, etc.
-    allow_headers=["*"],  # Allows all headers
+    allow_methods=["*"],  # Allows GET, POST, OPTIONS, DELETE
+    allow_headers=["*"],
 )
 
-# Include your routes
 app.include_router(vector_router)

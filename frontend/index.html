@@ -1,49 +1,85 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VeraDB Studio</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VeraDB Studio</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div class="header-container">
-        <h1>🚀 VeraDB Studio</h1>
-        <div class="badge">Active Nodes: <span id="vector-badge">0</span></div>
+  <header>
+    <h1>🚀 VeraDB Studio</h1>
+    <span id="activeBadge" class="badge">Active Nodes: 0</span>
+  </header>
+
+  <main class="dashboard-grid">
+
+    <!-- 🤖 AI Document Assistant (RAG) -->
+    <div class="card full-width">
+      <h2>🤖 AI Document Assistant (RAG)</h2>
+      
+      <div class="input-group">
+        <label>PDF Document Path:</label>
+        <div class="row">
+            <input type="file" id="pdfFileInput" accept=".pdf" style="padding: 6px;">
+            <button onclick="uploadPdfFile()">Upload & Index PDF</button>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="input-group">
+        <label>Ask Question to Gemini:</label>
+        <div class="row">
+          <input type="text" id="userQuestion" placeholder="e.g. What is the candidate's name?">
+          <button onclick="askQuestion()" class="btn-green">Ask Gemini</button>
+        </div>
+      </div>
+
+      <div id="aiResponse" class="response-box highlight">
+        AI answers will appear here...
+      </div>
+    </div>
+
+    <!-- 📊 Vector DB Operations -->
+    <div class="card">
+      <h3>Insert Vector</h3>
+      <input type="text" id="insertId" placeholder="Vector ID (e.g. v1)">
+      <input type="text" id="insertCoords" placeholder="1.0, 2.0, 3.0">
+      <button onclick="insertVector()">Insert</button>
     </div>
 
     <div class="card">
-        <h2>Insert Vector</h2>
-        <input id="id" placeholder="Vector ID">
-        <input id="vector" placeholder="1,2,3">
-        <button onclick="insertVector()">Insert</button>
+      <h3>Search Vectors</h3>
+      <input type="text" id="searchCoords" placeholder="1.0, 2.0, 3.0">
+      <button onclick="searchVector()">Search</button>
     </div>
 
     <div class="card">
-        <h2>Search</h2>
-        <input id="query" placeholder="1,2,3">
-        <button onclick="searchVector()">Search</button>
+      <h3>Database Statistics</h3>
+      <button onclick="loadStats()">Load Stats</button>
     </div>
 
     <div class="card">
-        <h2>Statistics</h2>
-        <button onclick="getStats()">Load Stats</button>
+      <h3>Delete Vector</h3>
+      <input type="text" id="deleteId" placeholder="Vector ID">
+      <button onclick="deleteVector()" class="btn-danger">Delete</button>
     </div>
 
     <div class="card">
-        <h2>Delete Vector</h2>
-        <input id="deleteId" placeholder="Vector ID">
-        <button onclick="deleteVector()">Delete</button>
+      <h3>Algorithms</h3>
+      <button onclick="showAlgorithms()">Show Algorithms</button>
     </div>
 
-    <div class="card">
-        <h2>Algorithms</h2>
-        <button onclick="getAlgorithms()">Show Algorithms</button>
+    <!-- Output Box -->
+    <div class="card full-width">
+      <h3>System Terminal Output</h3>
+      <pre id="output">Results will appear here...</pre>
     </div>
 
-    <div id="output" class="output-card">Results will appear here...</div>
+  </main>
 
-    <script src="app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

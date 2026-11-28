@@ -1,72 +1,68 @@
-const BASE_URL = "http://127.0.0.1:8000";
-const output = document.getElementById("output");
+// 1. Function to Index PDF
+async function uploadPdfFile() {
+  const fileInput = document.getElementById("pdfFileInput");
+  const responseBox = document.getElementById("aiResponse");
 
-// Step 3: Centralized Helper Output Monitor Formatter
-function showResult(data) {
-    output.textContent = JSON.stringify(data, null, 4);
-}
+  if (!fileInput.files || fileInput.files.length === 0) {
+    responseBox.innerText = "⚠️ Please select a PDF file first!";
+    return;
+  }
 
-// Global Dynamic Badge Tracker Synchronization Helper Route
-async function updateBadge() {
-    try {
-        const res = await fetch(`${BASE_URL}/stats`);
-        const stats = await res.json();
-        document.getElementById("vector-badge").innerText = stats.vectors;
-    } catch (e) {
-        console.log("Telemetry reporting infrastructure metrics target offline.");
+  const file = fileInput.files[0];
+  const formData = new FormData();
+  formData.append("file", file);
+
+  // Initial loading state
+  responseBox.innerText = `⏳ Uploading and indexing '${file.name}' into VeraDB...`;
+
+  try {
+    const res = await fetch("http://127.0.0.1:8000/upload_pdf_file", {
+      method: "POST",
+      body: formData
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || `Server returned status ${res.status}`);
     }
+
+    const data = await res.json();
+    
+    // Explicit DONE message once response returns!
+    responseBox.innerText = `✅ DONE! ${data.message} (${data.chunks} chunks stored into memory)`;
+
+    // Refresh database statistics and top active nodes badge automatically
+    if (typeof loadStats === "function") {
+      loadStats();
+    }
+
+  } catch (err) {
+    console.error("Upload Error:", err);
+    responseBox.innerText = `❌ Upload Failed: ${err.message}`;
+  }
 }
 
-async function insertVector() {
-    const id = Number(document.getElementById("id").value);
-    const vectorInput = document.getElementById("vector").value;
-    const vector = vectorInput.split(",").map(Number);
+// 2. Function to Ask Gemini
+async function askQuestion() {
+  const question = document.getElementById("userQuestion").value;
+  const responseBox = document.getElementById("aiResponse");
 
-    const response = await fetch(`${BASE_URL}/insert`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, vector })
+  if (!question) {
+    responseBox.innerText = "Please type a question first!";
+    return;
+  }
+
+  responseBox.innerText = "Gemini is thinking...";
+
+  try {
+    const res = await fetch("http://127.0.0.1:8000/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: question })
     });
-
-    const data = await response.json();
-    showResult(data);
-    updateBadge();
+    const data = await res.json();
+    responseBox.innerText = `💬 Answer: ${data.answer || data.message}`;
+  } catch (err) {
+    responseBox.innerText = "Error fetching answer from VeraDB backend.";
+  }
 }
-
-async function searchVector() {
-    const queryInput = document.getElementById("query").value;
-    const query = queryInput.split(",").map(Number);
-
-    const response = await fetch(`${BASE_URL}/search`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query })
-    });
-
-    const data = await response.json();
-    showResult(data);
-}
-
-async function getStats() {
-    const response = await fetch(`${BASE_URL}/stats`);
-    const data = await response.json();
-    showResult(data);
-    updateBadge();
-}
-
-async function deleteVector() {
-    const id = document.getElementById("deleteId").value;
-    const response = await fetch(`${BASE_URL}/delete/${id}`, { method: "DELETE" });
-    const data = await response.json();
-    showResult(data);
-    updateBadge();
-}
-
-async function getAlgorithms() {
-    const response = await fetch(`${BASE_URL}/algorithms`);
-    const data = await response.json();
-    showResult(data);
-}
-
-// Execute baseline metric tracking loop probe on script boot
-updateBadge();

@@ -1,25 +1,25 @@
-from backend.services.pdf_service import extract_text
+from backend.database.vector_db import VectorDB
+from backend.models.vector_item import VectorItem
 from backend.services.chunking_service import chunk_text
 from backend.services.embedding_services import embed
-from backend.models.document import Document
-from backend.models.vector_item import VectorItem
+from backend.services.pdf_service import extract_text
 
-def ingest_pdf(pdf_path):
-    from backend.routes.vector_routes import db 
-    
+# Instantiate or use vector database instance
+db = VectorDB()
+
+
+def ingest_pdf(pdf_path: str):
     text = extract_text(pdf_path)
     chunks = chunk_text(text)
-    
+
     for i, chunk in enumerate(chunks):
         vector = embed(chunk)
-        
-        # Package everything into a single VectorItem using the metadata field!
+
         item = VectorItem(
-            id=i,
+            id=f"chunk_{len(db.vectors) + 1}",
             vector=vector,
-            metadata={"text": chunk}
+            metadata={"text": chunk, "source": pdf_path},
         )
-        
         db.insert(item)
-        
+
     return len(chunks)

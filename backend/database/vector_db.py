@@ -1,6 +1,7 @@
 from backend.algorithms.brute_force import BruteForceSearch
 from backend.algorithms.kdtree import KDTree
 from backend.algorithms.hnsw import HNSW
+from backend.metrics.cosine import cosine_similarity
 
 from backend.models.vector_item import VectorItem
 
@@ -38,6 +39,15 @@ class VectorDB:
             
         else:
             raise ValueError("Unknown search algorithm.")
+
+    def search_top_k(self, query_vector: list[float], top_k: int = 5):
+        """Return the top_k most similar vectors ranked by cosine similarity."""
+        return self.brute_force.search(
+            self.vectors,
+            query_vector,
+            cosine_similarity,
+            top_k=top_k,
+        )
 
     def get_statistics(self) -> dict:
         return {
