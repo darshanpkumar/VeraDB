@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 class VectorRequest(BaseModel):
-    id: int
+    id: int | str
     vector: list[float]
 
 class SearchRequest(BaseModel):

@@ -7,6 +7,6 @@ class VectorItem:
     Represents a single vector stored in VeraDB.
     """
 
-    id: int
+    id: int | str
     vector: list[float]
     metadata: dict | None = None

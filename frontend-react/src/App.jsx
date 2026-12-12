@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 // Custom lightweight SVG Icons
 const UploadIcon = () => (
@@ -25,34 +25,47 @@ export default function App() {
   const [uploadStatus, setUploadStatus] = useState('');
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
+  const [sources, setSources] = useState([]);
   const [loadingAnswer, setLoadingAnswer] = useState(false);
   const [chunks, setChunks] = useState([]);
   const [stats, setStats] = useState({ vectors: 0 });
   const [algorithm, setAlgorithm] = useState('hnsw');
   const [metric, setMetric] = useState('cosine');
 
+  // Read a JSON body, or throw the backend's error detail
+  const readJson = async (res) => {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || data.message || `Request failed (${res.status})`);
+    }
+    return data;
+  };
+
   // Fetch system statistics
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       const res = await fetch('http://127.0.0.1:8000/stats');
-      const data = await res.json();
+      const data = await readJson(res);
       setStats(data);
     } catch (e) { console.error(e); }
-  };
+  }, []);
 
   // Fetch document chunks with 2D spatial coordinates
-  const fetchChunks = async () => {
+  const fetchChunks = useCallback(async () => {
     try {
       const res = await fetch('http://127.0.0.1:8000/chunks');
-      const data = await res.json();
+      const data = await readJson(res);
       setChunks(data.chunks || []);
     } catch (e) { console.error(e); }
-  };
+  }, []);
 
   useEffect(() => {
+    // Initial load on mount: setState runs after the fetches resolve.
+    /* eslint-disable react-hooks/set-state-in-effect */
     fetchStats();
     fetchChunks();
-  }, []);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [fetchStats, fetchChunks]);
 
   // PDF File Upload Handler
   const handleFileUpload = async () => {
@@ -66,12 +79,12 @@ export default function App() {
         method: 'POST',
         body: formData
       });
-      const data = await res.json();
+      const data = await readJson(res);
       setUploadStatus(`✅ Done! ${data.message} (${data.chunks} chunks stored)`);
       fetchStats();
       fetchChunks();
     } catch (err) {
-      setUploadStatus('❌ Upload failed. Ensure backend server is running.');
+      setUploadStatus(`❌ Upload failed: ${err.message}`);
     }
   };
 
@@ -80,16 +93,23 @@ export default function App() {
     if (!question) return;
     setLoadingAnswer(true);
     setAnswer('');
+    setSources([]);
     try {
       const res = await fetch('http://127.0.0.1:8000/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question })
+        body: JSON.stringify({
+          question,
+          algorithm,
+          metric,
+          top_k: 5
+        })
       });
-      const data = await res.json();
+      const data = await readJson(res);
       setAnswer(data.answer || data.message);
+      setSources(data.sources || []);
     } catch (e) {
-      setAnswer('❌ Error fetching answer from server.');
+      setAnswer(`❌ Error fetching answer from server: ${e.message}`);
     } finally {
       setLoadingAnswer(false);
     }
@@ -206,6 +226,23 @@ export default function App() {
                   <p className="text-emerald-300 text-sm leading-relaxed font-medium">{answer}</p>
                 ) : (
                   <span className="text-gray-600 text-sm italic">AI responses derived from vector context will appear here...</span>
+                )}
+
+                {sources.length > 0 && (
+                  <div className="mt-4 border-t border-gray-800 pt-3 space-y-2">
+                    <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">
+                      Sources ({sources.length})
+                    </span>
+                    {sources.map((s, i) => (
+                      <div key={`${s.id}-${i}`} className="bg-gray-950 border border-gray-800 rounded-lg p-2.5">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-indigo-400 mb-1">
+                          <span>{s.id}</span>
+                          <span className="text-emerald-400">score: {s.score}</span>
+                        </div>
+                        <p className="text-[11px] text-gray-400 leading-relaxed line-clamp-2">{s.text}</p>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
